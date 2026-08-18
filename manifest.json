@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.bwest8.open-apps",
+  "name": "Open apps",
+  "version": "1.0.0",
+  "author": "Brian West",
+  "license": "MIT",
+  "description": "Bar icons for open applications, grouped by app, with a right-click close menu.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Tasks.qml"
+  },
+  "barWidget": {
+    "displayName": "Open apps",
+    "description": "Show icons for running applications",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "groupByApp": true,
+      "showDialogs": false
+    },
+    "schema": [
+      {
+        "key": "groupByApp",
+        "type": "boolean",
+        "label": "Group windows by application"
+      },
+      {
+        "key": "showDialogs",
+        "type": "boolean",
+        "label": "Include dialog windows"
+      }
+    ]
+  }
+}
