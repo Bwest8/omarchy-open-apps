@@ -15,6 +15,8 @@ BarWidget {
   readonly property var hiddenAppIds: settings && settings.hiddenAppIds instanceof Array ? settings.hiddenAppIds : []
   readonly property int iconExtent: Style.bar.iconSlot
   readonly property int iconCanvas: Style.bar.iconCanvas
+  readonly property int previewHeight: Style.space(132)
+  readonly property int menuWidth: Style.space(280)
 
   property var apps: []
   property bool menuOpen: false
@@ -152,9 +154,9 @@ BarWidget {
 
         Rectangle {
           anchors.fill: parent
-          radius: Math.max(2, Style.cornerRadius)
+          radius: Style.cornerRadius
           color: mouseArea.containsMouse
-            ? Style.hoverFillFor(root.bar ? root.bar.foreground : Color.foreground, root.bar ? root.bar.foreground : Color.foreground)
+            ? Style.hoverFillFor(root.foreground, Color.accent)
             : "transparent"
         }
 
@@ -178,7 +180,7 @@ BarWidget {
           anchors.bottomMargin: 2
           width: Math.max(8, root.iconCanvas - 4)
           height: 2
-          radius: 1
+          radius: Style.cornerRadius
           color: root.bar ? root.bar.urgent : Color.urgent
         }
 
@@ -223,10 +225,9 @@ BarWidget {
     owner: root
     bar: root.bar
     open: root.menuOpen
-    padding: Style.space(8)
-    borderColor: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.45)
-    contentWidth: menuPopup.fittedContentWidth(Style.space(248))
-    contentHeight: menuPopup.fittedContentHeight(menuColumn.implicitHeight, Style.space(420))
+    padding: Style.spacing.popupPadding
+    contentWidth: menuPopup.fittedContentWidth(root.menuWidth)
+    contentHeight: menuPopup.fittedContentHeight(menuColumn.implicitHeight, Style.space(520))
 
     readonly property var menuApp: root.menuApp
     readonly property var menuWindows: menuApp && menuApp.windows ? menuApp.windows : []
@@ -237,17 +238,16 @@ BarWidget {
     Column {
       id: menuColumn
       width: parent.width
-      spacing: 0
+      spacing: Style.spacing.rowGap
 
       Item {
         width: menuColumn.width
-        implicitHeight: Style.space(30)
+        implicitHeight: Style.spacing.popupRowHeight
 
         Image {
           id: menuAppIcon
           anchors.verticalCenter: parent.verticalCenter
           anchors.left: parent.left
-          anchors.leftMargin: Style.space(8)
           width: Style.space(16)
           height: Style.space(16)
           fillMode: Image.PreserveAspectFit
@@ -260,9 +260,8 @@ BarWidget {
         Text {
           anchors.verticalCenter: parent.verticalCenter
           anchors.left: menuAppIcon.right
-          anchors.leftMargin: Style.space(8)
+          anchors.leftMargin: Style.spacing.controlGap
           anchors.right: parent.right
-          anchors.rightMargin: Style.space(8)
           text: menuPopup.menuName
           color: root.foreground
           font.family: root.fontFamily
@@ -272,28 +271,11 @@ BarWidget {
         }
       }
 
-      Item {
-        visible: menuPopup.windowCount > 1
-        width: menuColumn.width
-        implicitHeight: visible ? Style.space(11) : 0
-
-        Rectangle {
-          anchors.left: parent.left
-          anchors.leftMargin: Style.space(10)
-          anchors.right: parent.right
-          anchors.rightMargin: Style.space(10)
-          anchors.verticalCenter: parent.verticalCenter
-          height: 1
-          color: Color.popups.border
-          opacity: 0.45
-        }
-      }
-
       Repeater {
-        model: menuPopup.windowCount > 1 ? menuPopup.menuWindows : []
+        model: menuPopup.menuWindows
 
-        Item {
-          id: windowRow
+        Column {
+          id: windowCard
           required property var modelData
           required property int index
 
@@ -301,83 +283,129 @@ BarWidget {
           readonly property bool activated: !!(modelData && modelData.activated)
 
           width: menuColumn.width
-          implicitHeight: Style.space(30)
+          spacing: Style.spacing.labelGap
 
           Rectangle {
-            anchors.fill: parent
-            radius: Math.max(2, Style.cornerRadius)
-            color: windowMouse.containsMouse
-              ? Style.hoverFillFor(root.foreground, root.foreground)
-              : "transparent"
-          }
+            id: previewFrame
+            width: parent.width
+            height: root.previewHeight
+            color: Color.background
+            radius: Style.cornerRadius
+            border.width: 1
+            border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.45)
+            clip: true
 
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            width: Style.space(22)
-            horizontalAlignment: Text.AlignHCenter
-            text: windowRow.activated ? "\uf00c" : ""
-            color: root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-          }
+            ScreencopyView {
+              id: shot
+              anchors.fill: parent
+              anchors.margins: 1
+              captureSource: root.menuOpen ? windowCard.modelData : null
+              live: root.menuOpen
+              paintCursor: false
+              constraintSize: Qt.size(previewFrame.width - 2, previewFrame.height - 2)
+            }
 
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.leftMargin: Style.space(28)
-            anchors.right: windowCloseBtn.left
-            anchors.rightMargin: Style.space(6)
-            text: windowRow.title
-            color: root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-            elide: Text.ElideRight
+            Image {
+              anchors.centerIn: parent
+              width: Style.space(28)
+              height: Style.space(28)
+              visible: !shot.hasContent
+              fillMode: Image.PreserveAspectFit
+              asynchronous: true
+              source: menuPopup.menuIcon
+              opacity: 0.7
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: {
+                TasksModel.activateWindow(windowCard.modelData)
+                root.close()
+              }
+            }
           }
 
           Item {
-            id: windowCloseBtn
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.right: parent.right
-            width: Style.space(28)
-            height: parent.height
+            width: parent.width
+            implicitHeight: Style.spacing.popupRowHeight
 
             Rectangle {
               anchors.fill: parent
-              anchors.margins: Style.space(4)
-              radius: Math.max(2, Style.cornerRadius)
-              color: closeMouse.containsMouse
-                ? Style.hoverFillFor(root.foreground, root.foreground)
+              radius: Style.cornerRadius
+              color: titleMouse.containsMouse
+                ? Style.hoverFillFor(root.foreground, Color.accent)
                 : "transparent"
             }
 
             Text {
-              anchors.centerIn: parent
-              text: "\uf00d"
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.left: parent.left
+              width: Style.space(22)
+              horizontalAlignment: Text.AlignHCenter
+              text: windowCard.activated ? "\uf00c" : ""
               color: root.foreground
               font.family: root.fontFamily
               font.pixelSize: Style.font.bodySmall
-              opacity: closeMouse.containsMouse ? 1 : 0.7
+            }
+
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.left: parent.left
+              anchors.leftMargin: Style.space(28)
+              anchors.right: windowCloseBtn.left
+              anchors.rightMargin: Style.space(6)
+              text: windowCard.title
+              color: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              elide: Text.ElideRight
+            }
+
+            Item {
+              id: windowCloseBtn
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.right: parent.right
+              width: Style.space(28)
+              height: parent.height
+
+              Rectangle {
+                anchors.fill: parent
+                anchors.margins: Style.space(4)
+                radius: Style.cornerRadius
+                color: closeMouse.containsMouse
+                  ? Style.hoverFillFor(root.foreground, Color.accent)
+                  : "transparent"
+              }
+
+              Text {
+                anchors.centerIn: parent
+                text: "\uf00d"
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+                opacity: closeMouse.containsMouse ? 1 : 0.7
+              }
+
+              MouseArea {
+                id: closeMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: TasksModel.closeWindow(windowCard.modelData)
+              }
             }
 
             MouseArea {
-              id: closeMouse
+              id: titleMouse
               anchors.fill: parent
+              anchors.rightMargin: windowCloseBtn.width
               hoverEnabled: true
               cursorShape: Qt.PointingHandCursor
-              onClicked: TasksModel.closeWindow(windowRow.modelData)
-            }
-          }
-
-          MouseArea {
-            id: windowMouse
-            anchors.fill: parent
-            anchors.rightMargin: windowCloseBtn.width
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-              TasksModel.activateWindow(windowRow.modelData)
-              root.close()
+              onClicked: {
+                TasksModel.activateWindow(windowCard.modelData)
+                root.close()
+              }
             }
           }
         }
@@ -385,42 +413,23 @@ BarWidget {
 
       Item {
         width: menuColumn.width
-        implicitHeight: Style.space(11)
-
-        Rectangle {
-          anchors.left: parent.left
-          anchors.leftMargin: Style.space(10)
-          anchors.right: parent.right
-          anchors.rightMargin: Style.space(10)
-          anchors.verticalCenter: parent.verticalCenter
-          height: 1
-          color: Color.popups.border
-          opacity: 0.45
-        }
-      }
-
-      Item {
-        id: closeAction
-        width: menuColumn.width
-        implicitHeight: Style.space(30)
+        implicitHeight: Style.spacing.popupRowHeight
 
         readonly property string label: menuPopup.windowCount > 1 ? "Close all windows" : "Close window"
 
         Rectangle {
           anchors.fill: parent
-          radius: Math.max(2, Style.cornerRadius)
+          radius: Style.cornerRadius
           color: closeActionMouse.containsMouse
-            ? Style.hoverFillFor(root.foreground, root.foreground)
+            ? Style.hoverFillFor(root.foreground, Color.accent)
             : "transparent"
         }
 
         Text {
           anchors.verticalCenter: parent.verticalCenter
           anchors.left: parent.left
-          anchors.leftMargin: Style.space(28)
           anchors.right: parent.right
-          anchors.rightMargin: Style.space(10)
-          text: closeAction.label
+          text: parent.label
           color: root.foreground
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall

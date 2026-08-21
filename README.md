@@ -11,7 +11,7 @@ This is a compact task list in the status bar, not a separate dock. Existing cat
 - One icon per running application, resolved from Freedesktop desktop entries
 - Focused app gets a small underline
 - Left click focuses the app, or cycles its windows if it already has focus
-- Right click opens a menu to close the window, pick a specific window, or close all windows of that app
+- Right click opens a boxy preview menu: live window thumbnails, pick a window, or close
 - Middle click closes the focused window of that app
 - Hover shows the app name and window titles
 - Dialogs are hidden by default
@@ -38,7 +38,7 @@ If you cloned the built-in tray as `<username>.tray`, use that id instead of `om
 ## Usage
 
 - **Left click** — focus the app, or cycle its windows
-- **Right click** — open the close / window menu
+- **Right click** — preview windows, pick one, or close
 - **Middle click** — close the focused window of that app
 - **Hover** — app name and titles
 
