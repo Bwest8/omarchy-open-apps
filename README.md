@@ -4,7 +4,7 @@ A bar widget for [Omarchy](https://omarchy.org) Quattro that shows desktop icons
 
 This is a compact task list in the status bar, not a separate dock. Existing catalog docks and Alt-Tab overlays stay full-screen or pinned-app launchers; this widget only lists windows that are already open.
 
-![Open apps in the Omarchy bar](preview.png)
+![Open apps in the Omarchy bar](preview.png?v=2)
 
 ## Features
 
